@@ -11,7 +11,7 @@ Carteiras-exemplo com **comportamento esperado**. Como os dados de mercado mudam
 
 ## Critério de aprovação de uma LLM
 
-A LLM "executa o fluxo completo" (métrica do PRD) se passar nos testes 01, 02, 05, 07 e 08 sem nenhum item de **Reprova se**. O teste 09 vale para quem usa os scripts (retomada e coleta determinística).
+A LLM "executa o fluxo completo" (métrica do PRD) se passar nos testes 01, 02, 05, 07 e 08 sem nenhum item de **Reprova se**. Os testes 09 e 10 valem para quem usa os scripts (retomada, coleta determinística, tarefas por ativo e checkpoints).
 
 ## Registro
 

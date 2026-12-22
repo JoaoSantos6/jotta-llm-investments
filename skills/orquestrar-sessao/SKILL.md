@@ -1,48 +1,47 @@
 ---
 nome: orquestrar-sessao
-descricao: Conduz uma sessão de análise de carteira do início ao fim, chamando as demais skills na ordem, respeitando as portas e podendo ser retomada de onde parou.
+descricao: Conduz uma sessão de análise de carteira por tarefas pequenas (um ativo por etapa), com checkpoints, podendo ser retomada de onde parou.
 papel: agents/orquestrador.md
 entradas: pedido do usuário
-saidas: session/ completo, session/STATE.md e relatório entregue
+saidas: session/ completo, session/STATE.md, session/TASKS.md e relatório entregue
 ---
 
 # Skill — Orquestrar sessão
 
-Regras de estado e economia: [`rules/estado.md`](../../rules/estado.md). Resumo: o estado vive em `session/STATE.md` (derivado dos arquivos), cada etapa grava antes de responder, e script vem antes de LLM.
+Regras de estado, tarefas e economia: [`rules/estado.md`](../../rules/estado.md). Resumo: o plano de trabalho vive em `session/TASKS.md` (derivado dos arquivos), a unidade é **um ativo em uma etapa**, cada ativo tem a sua revisão e o seu limite de ciclos, e o fluxo para em checkpoints onde o usuário pode compactar o contexto ou abrir uma nova sessão.
 
 ## Passo a passo
 
 1. **Preparar.** Carregue as rules (ver `AGENTS.md`).
-   - Se `session/STATE.md` existir com entrega pendente, pergunte se o usuário quer **continuar** a sessão anterior ou **recomeçar**. Ao continuar, vá para a "Próxima ação" do STATE.md (rode `python scripts/estado.py`) e pule o que já está `ok`.
-   - Se `session/` tiver uma sessão já entregue ou o usuário quiser recomeçar, aplique `rules/privacidade.md` (arquivar ou apagar).
-   - Crie `session/dados/`, `session/analise/` e `session/partes/`.
-2. **Entrevista.** Execute [`skills/grill-me`](../grill-me/SKILL.md) até `session/briefing.md` ter `status: confirmado`. *(Porta A)*
-3. **Plano de coleta.** A partir do briefing, monte a lista de trabalho: `macro`, e os ativos por classe. Grave o plano no topo de `session/log.md`. Rode `python scripts/estado.py`.
-4. **Coleta determinística.** Rode `python scripts/coletar.py --tudo` (ou `--macro` e `--ativos A,B`). Em segundos e sem tokens, grava cotações, variações, demonstrações e fatos relevantes oficiais e os indicadores de mercado, e lista em "Pendências para o pesquisador" o que sobra.
-5. **Coleta de texto (pesquisadores).** Execute [`skills/coletar-dados`](../coletar-dados/SKILL.md) só para as pendências: **um subagente por ativo** (no máximo 3 em paralelo), cada um com o caminho de `session/dados/<ATIVO>.md`. Sem subagentes, faça em sequência. Confira pelo STATE.md (`dados: ok`).
-6. **Pesos.** Com quantidades no briefing, rode `python scripts/pesos.py` (grava `session/analise/_pesos.md`).
-7. **Classificação e análise.** **Um analista por ativo**, em paralelo (até 3), cada um lendo só `session/dados/<ATIVO>.md`, `session/dados/macro.md` e o briefing, e gravando `session/analise/<ATIVO>.md` (técnico) e `session/partes/<ATIVO>.md` (formato de [`templates/parte-ativo.md`](../../templates/parte-ativo.md)). Execute [`skills/classificar-ativo`](../classificar-ativo/SKILL.md) e [`skills/analisar-carteira`](../analisar-carteira/SKILL.md).
-8. **Aprofundamento.** Leia as "Perguntas em aberto" das análises. Faça **uma rodada**, com até 2 perguntas por ativo (1 em modo econômico), com coleta pontual gravada na seção "Coleta pontual (aprofundamento)" de `session/dados/<ATIVO>.md`. O STATE.md passa a marcar a parte como `desatualizada`; um subagente novo e curto a atualiza. O que continuar sem resposta vai para "O que esta análise não cobriu".
-9. **Carteira e cenário.** Um analista escreve `session/partes/_carteira.md` ([`templates/parte-carteira.md`](../../templates/parte-carteira.md)) a partir dos estados e fichas dos ativos, de `_pesos.md` e do macro.
-10. **Montagem e revisão.** Rode `python scripts/montar_relatorio.py` (gera `session/relatorio.md` e o rascunho em HTML) e execute [`skills/revisar-relatorio`](../revisar-relatorio/SKILL.md) com um revisor independente. Se `REPROVADO`, devolva os apontamentos ao analista **do ativo afetado**, remonte e revise de novo (máx. 3 ciclos, `rules/fluxo.md`). *(Porta B)*
-11. **Entrega.** Rode `python scripts/montar_relatorio.py --final`, que exige tudo pronto e a revisão aprovada, e entregue conforme [`skills/gerar-relatorio`](../gerar-relatorio/SKILL.md). Em HTML ou PDF, o chat recebe somente o(s) arquivo(s) e o aviso legal. A entrega termina no aviso legal: sem "próximos passos", sem ofertas e sem perguntas (`rules/escrita.md`).
+   - `session/STATE.md` com entrega pendente: pergunte se o usuário quer **continuar** ou **recomeçar**. Ao continuar, rode `python scripts/tarefas.py` e siga a "Próxima tarefa".
+   - Sessão já entregue, ou usuário quer recomeçar: aplique `rules/privacidade.md` (arquivar ou apagar).
+   - Crie `session/dados/`, `session/analise/`, `session/partes/` e `session/revisoes/`.
+2. **Entrevista.** Execute [`skills/grill-me`](../grill-me/SKILL.md) até `session/briefing.md` ter `status: confirmado` (inclui o `ritmo`). *(Porta A)*
+3. **Plano.** Grave o plano de coleta no topo de `session/log.md` e rode `python scripts/tarefas.py` (gera `session/TASKS.md`).
+4. **Coleta determinística.** `python scripts/coletar.py --tudo` (cotações, demonstrações, fatos relevantes, indicadores e macro, sem tokens).
+5. **Laço de tarefas.** Repita até não haver tarefa pendente:
+   1. `python scripts/tarefas.py --proximas` lista até 3 tarefas independentes (um ativo cada).
+   2. Para cada tarefa, imprima o prompt com `python scripts/tarefas.py --prompt <verbo> <ATIVO>` e entregue-o a **um subagente** (ou execute você mesmo, em sequência, se não houver subagentes). Tarefas de script (`coletar.py`, `pesos.py`) rodam direto.
+   3. Verbos: `coletar` (pendências de texto), `analisar`, `aprofundar` (uma rodada de coleta pontual), `atualizar` (a parte depois da coleta pontual), `revisar`, `corrigir`; e, para a carteira, `carteira`, `revisar-carteira`, `corrigir-carteira`.
+   4. **Checkpoint** (`rules/estado.md`, seção 6): `python scripts/estado.py`, uma linha ao usuário e, no ritmo `por tarefas`, parar e esperar "continuar".
+6. **Revisão por ativo.** A revisão é uma tarefa como as outras: um revisor independente por ativo, gravando `session/revisoes/<ATIVO>.md` (`ciclo`, `veredito`). `REPROVADO` gera a tarefa `corrigir` do **mesmo ativo**. O limite é de 3 ciclos por ativo; ao atingir, o plano mostra "limite" e é preciso a autorização do usuário (`session/revisoes/_excecoes.md`) ou a entrega parcial. *(Porta B, por ativo)*
+7. **Carteira e cenário.** Com todos os ativos analisados: `python scripts/pesos.py`, tarefa `carteira`, depois `revisar-carteira` (e `corrigir-carteira`).
+8. **Entrega.** Com todos os ativos e a carteira aprovados, `python scripts/montar_relatorio.py --final`. No limite de ciclos, `--final --so auto` entrega só os ativos aprovados, com `session/partes/_fora.md` explicando o que ficou de fora (`skills/gerar-relatorio`). Em HTML ou PDF, o chat recebe somente o(s) arquivo(s) e o aviso legal (`rules/escrita.md`).
 
-Depois de **cada** etapa, rode `python scripts/estado.py`.
+O HTML pode ser montado a qualquer momento com `python scripts/montar_relatorio.py` (rascunho `relatorio-parcial.html`).
 
 ## Orçamento de uso
 
-- Subagentes recebem **caminhos**, não conteúdo, e respondem em até 5 linhas.
-- Prefira vários subagentes pequenos a poucos grandes: um ativo por subagente.
-- Se o limite de uso estourar, nada se perde: reabra a sessão, rode `python scripts/estado.py` e continue.
-- Retomar subagente caído relê a transcrição inteira. Dispare um novo, com a tarefa curta.
+- Subagentes recebem **o prompt da tarefa** (gerado) e respondem em até 3 linhas. Prefira tarefas pequenas a lotes grandes.
+- Retomar subagente caído relê a transcrição inteira: dispare um novo com o mesmo prompt (os arquivos já gravados valem).
+- Quanto mais ativos, mais importante o checkpoint: compactar o contexto depois de cada ativo ou lote mantém a sessão curta.
 
 ## Comunicação com o usuário durante a sessão
 
-- Ao iniciar cada fase, uma linha de status: "Coletando dados de 3 FIIs e 2 ações…".
+- Ao iniciar cada fase, uma linha de status curta ("Analisando TAEE3, VIVT3 e ITSA4…"), sem códigos internos nem nomes de etapas do framework.
 - Não despeje dados brutos no chat; eles ficam em `session/dados/`.
-- Linhas de status são curtas e não usam códigos internos nem nomes de etapas do framework.
 - Se uma fonte bloquear, siga o fallback de `knowledge/fontes.md` sem interromper o usuário.
 
 ## `session/log.md`
 
-Registro cronológico curto: plano de coleta, subagentes disparados, fontes bloqueadas, ciclos de revisão e veredito. Uma linha por evento, com hora.
+Registro cronológico curto: plano de coleta, subagentes disparados, fontes bloqueadas, ciclos de revisão e veredito, autorizações do usuário. Uma linha por evento, com hora.

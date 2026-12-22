@@ -46,6 +46,25 @@ O LLM entra onde precisa de **leitura e julgamento**: texto de release e do Form
 
 `python scripts/montar_relatorio.py` (sem `--final`) monta `session/relatorio-parcial.html` com o que já está pronto e marca os ativos pendentes como "Em preparação". Rode a cada ativo concluído. A entrega usa `--final`, que exige tudo pronto e a revisão aprovada.
 
-## 6. Modo econômico
+## 6. Tarefas pequenas e checkpoints (estilo spec-kit)
+
+A sessão se divide em **tarefas**: a unidade é **um ativo em uma etapa**. O fluxo espelha o spec-kit:
+
+| spec-kit | Aqui |
+| --- | --- |
+| constituição | `rules/` |
+| especificar | `session/briefing.md` (entrevista confirmada) |
+| planejar | plano de coleta e `session/TASKS.md` |
+| tarefas | `session/TASKS.md`, gerado por `python scripts/tarefas.py` a partir dos arquivos |
+| implementar | uma tarefa por vez (ou um lote de até 3 ativos em paralelo) |
+| checar | revisão independente **por ativo** |
+
+- `python scripts/tarefas.py --proximas` diz o que fazer agora. `python scripts/tarefas.py --prompt <verbo> <ATIVO>` imprime o prompt pronto da tarefa (modelos em `templates/tarefas/`, que já trazem as lições das reprovações). **Não componha prompts de tarefa à mão.**
+- Cada ativo tem a **sua** revisão (`session/revisoes/<ATIVO>.md`) e o **seu** limite de 3 ciclos. Ativo aprovado fica travado e não é revisado de novo, a menos que a parte seja editada. Se um ativo chegar ao limite, os demais seguem; ciclo extra só com autorização do usuário, registrada em `session/revisoes/_excecoes.md`.
+- **Checkpoint:** ao fim de cada ativo concluído (ou de cada lote), rode `python scripts/estado.py` e diga ao usuário, numa linha: o que foi concluído, a próxima tarefa e que ele pode **compactar o contexto** (`/compact` no Claude Code, comando que só o usuário executa) ou **abrir uma nova sessão e dizer "continuar"**. Nada se perde, porque o plano é derivado dos arquivos.
+- **Ritmo** (`ritmo:` no briefing): `contínuo` segue até terminar; `por tarefas` **para** em cada checkpoint e espera o "continuar". Padrão: `por tarefas` quando a carteira tem mais de 5 ativos.
+- Em cada tarefa leia só os arquivos daquele ativo. O contexto da sessão cresce com o que você lê: não carregue dados de outros ativos.
+
+## 7. Modo econômico
 
 Quando a carteira tem mais de 8 ativos ou o usuário pedir economia: coleta pontual só para o que muda a conclusão, no máximo **uma** pergunta por ativo; no máximo 3 subagentes em paralelo; revisão por amostra dos números, sem reabrir fontes já conferidas.

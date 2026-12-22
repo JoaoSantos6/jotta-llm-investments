@@ -99,6 +99,11 @@ def estado_ativo(a):
 
 
 def proxima_acao(linhas, globais):
+    try:  # o plano de tarefas (scripts/tarefas.py) é a fonte das próximas ações, por ativo e etapa
+        import tarefas
+        return tarefas.proximas()
+    except Exception:  # noqa: BLE001
+        pass
     acoes = []
     sem_dados = [a for a, r in linhas if r["dados"] in ("pendente", "parcial")]
     if globais["macro"] != "ok":
@@ -198,6 +203,11 @@ def main(argv):
         "",
     ]
     destino.write_text("\n".join(out), encoding="utf-8")
+    try:
+        import tarefas
+        tarefas.escrever()
+    except Exception:  # noqa: BLE001
+        pass
     print(f"STATE.md atualizado ({len(ativos)} ativos). Próxima ação:")
     print("\n".join("- " + a for a in acoes))
     return 0

@@ -5,6 +5,7 @@ confirmado_em:            # preenchido só após "sim" do usuário
 foco: carteira toda       # carteira toda | ativo:<TICKER> | classe:<acoes|fiis|tesouro>
 formato: chat             # chat | html | pdf
 detalhe: completo         # resumido | completo
+ritmo: contínuo           # contínuo | por tarefas (para em cada checkpoint; padrão por tarefas com mais de 5 ativos)
 ---
 
 # Briefing da sessão

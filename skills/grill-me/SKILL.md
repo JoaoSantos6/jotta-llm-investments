@@ -30,6 +30,7 @@ meta: concluir em até 5 minutos
 | 7 | Foco | "O que quer analisar agora?" | 1. carteira toda 2. um ativo 3. uma classe | carteira toda |
 | 8 | Formato | "Como quer receber o relatório?" | 1. chat 2. HTML 3. PDF | chat |
 | 9 | Detalhe | "Qual nível de detalhe?" | 1. resumido (só a leitura rápida) 2. completo (leitura rápida + "Saiba mais") | completo |
+| 10 | Ritmo | "Quer que eu siga direto até o fim ou pare a cada ativo concluído?" | 1. direto 2. parar a cada tarefa | por tarefas se houver mais de 5 ativos; senão direto |
 
 ## Normalização dos ativos
 

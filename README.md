@@ -36,6 +36,7 @@ Cada número vem explicado: o que ele mede e por que é bom ou ruim.
 
 - **Estado em arquivo:** `python scripts/estado.py` gera `session/STATE.md` com a próxima ação e o que cada ativo já tem. Se o limite de uso estourar ou a conversa cair, é só pedir para continuar.
 - **Script antes de LLM:** `python scripts/coletar.py --tudo` grava, sem gastar tokens, cotações, variações, demonstrações da CVM, fatos relevantes, indicadores e macro. O LLM lê e julga só o que um script não alcança.
+- **Tarefas pequenas:** `python scripts/tarefas.py` gera `session/TASKS.md` com uma tarefa por ativo e etapa (coletar, analisar, revisar, corrigir), com o prompt de cada uma pronto. Cada ativo tem a sua revisão e aprovação, e há checkpoints para compactar o contexto ou abrir nova sessão.
 - **HTML aos poucos:** `python scripts/montar_relatorio.py` monta o relatório com o que já está pronto; a entrega (`--final`) exige a revisão aprovada.
 
 ## Como funciona

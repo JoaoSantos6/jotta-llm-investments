@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] — 2026-12-22
+
+Sessões divididas em tarefas pequenas, estilo spec-kit.
+
+### Adicionado
+- `scripts/tarefas.py`: plano de tarefas **derivado dos arquivos** (`session/TASKS.md`), com uma tarefa por ativo e etapa (coletar, aprofundar, analisar, atualizar, revisar, corrigir) e tarefas da carteira; `--proximas` lista até 3 tarefas independentes e `--prompt <verbo> <ATIVO>` imprime o prompt pronto.
+- `templates/tarefas/`: modelos de prompt por tarefa, com `licoes.md` reunindo, em um só lugar, as lições de todas as reprovações de revisão (mesma base, igual com igual, uma URL por fonte, sem narrar a coleta, número com leitura, contas por script).
+- **Revisão e aprovação por ativo** (`session/revisoes/<ATIVO>.md`), cada uma com o seu limite de 3 ciclos. Ativo aprovado fica travado. O limite estourado em um ativo não trava os demais. Ciclo extra só com autorização do usuário (`session/revisoes/_excecoes.md`). `montar_relatorio.py --final` exige todos os ativos e a carteira aprovados; `--so auto` entrega só os aprovados.
+- **Checkpoints** e `ritmo` no briefing (`contínuo` ou `por tarefas`): ao fim de cada ativo ou lote, a LLM avisa que o usuário pode compactar o contexto (`/compact`) ou abrir nova sessão e dizer "continuar".
+- Teste 10 (tarefas por ativo e checkpoints).
+
+### Alterado
+- `skills/orquestrar-sessao` reescrita em torno do laço de tarefas; `rules/estado.md` ganhou a seção de tarefas e checkpoints; `rules/fluxo.md` (Porta B por ativo); `STATE.md` passa a usar o plano de tarefas para a "Próxima ação".
+
 ## [1.6.0] — 2026-12-22
 
 Sessões que sobrevivem ao limite de uso, coleta por script e HTML montado aos poucos.

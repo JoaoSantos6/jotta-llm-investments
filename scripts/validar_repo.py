@@ -24,7 +24,9 @@ MARCADORES_HTML = [
 # Brevidade inteligente (rules/escrita.md, seção 2a): rótulos que todo template de relatório precisa ter
 ROTULOS_BREVIDADE = ["Em uma linha", "Por que importa", "Em números", "O que observar", "Saiba mais"]
 TEMPLATES_RELATORIO = ["relatorio.md", "relatorio-chat.md", "relatorio.html"]
-SCRIPTS_PY = ["estado.py", "coletar.py", "pesos.py", "montar_relatorio.py", "gerar_pdf.py", "validar_repo.py"]
+SCRIPTS_PY = ["estado.py", "tarefas.py", "coletar.py", "pesos.py", "montar_relatorio.py", "gerar_pdf.py", "validar_repo.py"]
+MODELOS_TAREFA = ["licoes.md", "coletar-pendencias.md", "aprofundar.md", "analisar-ativo.md", "corrigir-ativo.md", "revisar-ativo.md",
+                  "carteira.md", "revisar-carteira.md", "corrigir-carteira.md"]
 PARTES = {"parte-ativo.md": ["## CARTAO", "## SAIBA_MAIS", "## LACUNAS", "## FONTES", "gravidade:"],
           "parte-carteira.md": ["## RESUMO", "## CARTEIRA_BREVE", "## LIMITES", "## SAIBA_CARTEIRA", "## SAIBA_CENARIO", "## FONTES"]}
 TEMPLATES_LEITOR = ["relatorio.md", "relatorio-chat.md", "relatorio.html", "disclaimer.md"]
@@ -158,8 +160,11 @@ def validar_scripts():
         for s in secoes:
             if s not in texto:
                 erro(caminho, f"formato de parte sem '{s}'")
+    for nome in MODELOS_TAREFA:
+        if not (RAIZ / "templates" / "tarefas" / nome).is_file():
+            erro(RAIZ / "templates" / "tarefas" / nome, "modelo de tarefa ausente")
     orq = (RAIZ / "skills" / "orquestrar-sessao" / "SKILL.md").read_text(encoding="utf-8")
-    for termo in ("scripts/estado.py", "scripts/coletar.py", "scripts/montar_relatorio.py"):
+    for termo in ("scripts/estado.py", "scripts/tarefas.py", "scripts/coletar.py", "scripts/montar_relatorio.py"):
         if termo not in orq:
             erro(RAIZ / "skills" / "orquestrar-sessao" / "SKILL.md", f"não menciona {termo}")
 

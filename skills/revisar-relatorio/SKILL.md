@@ -10,6 +10,8 @@ saidas: session/revisao.md com veredito APROVADO ou REPROVADO
 
 Assuma o papel de [`agents/revisor.md`](../../agents/revisor.md). Você **não reescreve** o relatório; você aponta.
 
+**Revisão por ativo.** A revisão normal é uma tarefa por ativo (`python scripts/tarefas.py --prompt revisar <ATIVO>`), com o veredito em `session/revisoes/<ATIVO>.md` (`ciclo`, `veredito`). A carteira tem a sua (`revisar-carteira`). O texto abaixo vale para cada uma, no escopo daquele ativo.
+
 ## Checklist (todos obrigatórios)
 
 ### A. Fontes (bloqueante)

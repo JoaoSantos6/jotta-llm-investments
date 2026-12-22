@@ -359,6 +359,22 @@ def limpar_emoji(s):
     return re.sub(r"\s*[🟢🟡🟠🔴]\s*", " ", s).strip()
 
 
+def aprovados_por_ativo():
+    """Ativos (e '_carteira') com revisão APROVADA em session/revisoes/<X>.md e parte não editada depois. None = sem revisões por ativo."""
+    d = SESSAO / "revisoes"
+    if not d.is_dir():
+        return None
+    out = set()
+    for f in d.glob("*.md"):
+        if f.name.startswith("_") and f.stem != "_carteira":
+            continue
+        if frontmatter(f.read_text(encoding="utf-8")).get("veredito", "").upper() == "APROVADO":
+            parte = SESSAO / "partes" / f.name
+            if parte.is_file() and parte.stat().st_mtime <= f.stat().st_mtime:
+                out.add(f.stem)
+    return out
+
+
 def _rel(p):
     try:
         return str(p.relative_to(RAIZ))
@@ -371,6 +387,11 @@ def montar(final):
     if not ativos:
         sys.exit("session/briefing.md sem ativos.")
     subset = None
+    apv = aprovados_por_ativo()
+    if "--so" in sys.argv and sys.argv[sys.argv.index("--so") + 1].lower() == "auto":
+        if not apv:
+            sys.exit("--so auto: nenhum ativo aprovado em session/revisoes/")
+        sys.argv[sys.argv.index("--so") + 1] = ",".join(a for a in ativos if a in apv)
     if "--so" in sys.argv:  # entrega parcial (rules/fluxo.md: no último ciclo reprovado, só o que foi aprovado)
         subset = [x.strip().upper() for x in sys.argv[sys.argv.index("--so") + 1].split(",") if x.strip()]
         desconhecidos = [x for x in subset if x not in ativos]
@@ -391,7 +412,7 @@ def montar(final):
         if faltam:
             erros.append("partes faltando: " + ", ".join(faltam))
         if subset:
-            aprovados = [x.strip().upper() for x in fm_rev.get("aprovados", "").split(",") if x.strip()]
+            aprovados = [x.strip().upper() for x in fm_rev.get("aprovados", "").split(",") if x.strip()] + [x.upper() for x in (apv or [])]
             fora_da_lista = [a for a in subset if a not in aprovados]
             if fora_da_lista:
                 erros.append("ativos sem aprovação registrada em session/revisao.md ('aprovados:'): " + ", ".join(fora_da_lista))
@@ -400,7 +421,11 @@ def montar(final):
         else:
             if not cart:
                 erros.append("falta session/partes/_carteira.md")
-            if veredito != "APROVADO":
+            if apv is not None:  # revisão por ativo: todos os ativos e a carteira precisam estar aprovados
+                faltam_apv = [a for a in ativos if a not in apv] + ([] if "_carteira" in apv else ["_carteira"])
+                if faltam_apv:
+                    erros.append("sem revisão aprovada em session/revisoes/: " + ", ".join(faltam_apv))
+            elif veredito != "APROVADO":
                 erros.append(f"revisão não aprovada (veredito: {veredito or 'ausente'})")
         if erros:
             sys.exit("Entrega bloqueada: " + "; ".join(erros))
