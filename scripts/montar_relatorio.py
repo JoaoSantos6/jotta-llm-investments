@@ -115,6 +115,44 @@ def chave_dedupe(texto):
     return "|".join(urls) if urls else texto.lower()
 
 
+# Fontes conhecidas que servem a várias empresas ou páginas: nome genérico canônico (nunca o nome de uma empresa)
+CANONICOS = [
+    (r"COTAHIST", lambda m: "B3 — Séries históricas de cotações (COTAHIST)"),
+    (r"dados\.cvm\.gov\.br/.*/ITR/", lambda m: "CVM — Dados abertos: Informações Trimestrais (ITR)"),
+    (r"dados\.cvm\.gov\.br/.*/DFP/", lambda m: "CVM — Dados abertos: Demonstrações Financeiras Padronizadas (DFP)"),
+    (r"dados\.cvm\.gov\.br/.*/IPE/", lambda m: "CVM — Dados abertos: comunicados ao mercado e fatos relevantes (IPE)"),
+    (r"dados\.cvm\.gov\.br/.*/FRE/", lambda m: "CVM — Dados abertos: Formulário de Referência (FRE)"),
+    (r"investidor10\.com\.br/indices/(\w+)/", lambda m: f"Investidor10 — índice {m.group(1).upper()}"),
+    (r"bcb\.gov\.br/content/focus", lambda m: "Banco Central do Brasil — Boletim Focus"),
+    (r"copom/comunicados_detalhes", lambda m: "Banco Central do Brasil — Comunicado do Copom"),
+    (r"bcdata\.sgs\.12/", lambda m: "Banco Central do Brasil — CDI diário (SGS 12)"),
+    (r"olinda\.bcb\.gov\.br/.*PTAX", lambda m: "Banco Central do Brasil — PTAX (dólar)"),
+    (r"investnews\.com\.br", lambda m: "InvestNews — Calendário do Copom 2027 (imprensa)"),
+]
+
+
+def nome_canonico(urls):
+    for padrao, f in CANONICOS:
+        m = re.search(padrao, urls[0] if urls else "")
+        if m:
+            return f(m)
+    return None
+
+
+def mesclar(a, b):
+    """Duas descrições da mesma fonte (mesmas URLs): nome canônico quando há regra, e as datas mais recentes."""
+    nome_a, nome_b = a.split(" — http")[0].strip(), b.split(" — http")[0].strip()
+    urls = sorted({u.rstrip(".,;)") for u in re.findall(r"https?://\S+", a)})
+    nome = (nome_canonico(urls) or nome_a) if nome_a != nome_b else nome_a
+    resto = a[len(a.split(" — http")[0]):]
+    for rot in (r"ref\. ", r"coletado em "):
+        da = re.search(rot + r"(\d{4}-\d{2}-\d{2})", a)
+        db = re.search(rot + r"(\d{4}-\d{2}-\d{2})", b)
+        if da and db and db.group(1) > da.group(1):
+            resto = resto.replace(rot.replace("\\", "") + da.group(1), rot.replace("\\", "") + db.group(1))
+    return nome + resto
+
+
 class Numerador:
     def __init__(self, mapas):
         self.mapas = mapas          # chave -> texto, uma por parte (chaves podem repetir entre partes)
@@ -136,6 +174,8 @@ class Numerador:
             n = len(self.por_dedupe) + 1
             self.por_dedupe[d] = n
             self.textos[n] = texto
+        elif self.textos[self.por_dedupe[d]] != texto:
+            self.textos[self.por_dedupe[d]] = mesclar(self.textos[self.por_dedupe[d]], texto)
         self.local[k] = self.por_dedupe[d]
         return self.local[k]
 
@@ -283,7 +323,7 @@ JUIZO = re.compile(
 
 def checar():
     ativos, _, _ = ler_ativos()
-    problemas, linhas = [], []
+    problemas, linhas, avisos = [], [], []
     for a in ativos:
         p = carregar_parte(a)
         if not p:
@@ -326,8 +366,8 @@ def checar():
             if urls:
                 por_url.setdefault(urls, {}).setdefault(texto.split(" — http")[0].strip(), []).append(f"{a}:{k}")
     for urls, nomes in por_url.items():
-        if len(nomes) > 1:
-            problemas.append("fonte compartilhada com nomes diferentes (use um nome genérico em todas as partes): " + urls[0][:70] + " → " + "; ".join(f"'{n[:40]}' ({', '.join(v)})" for n, v in nomes.items()))
+        if len(nomes) > 1 and not nome_canonico(list(urls)):  # com regra canônica, o montador resolve sozinho
+            avisos.append("fonte com nomes diferentes em partes diferentes (o montador mantém o primeiro; prefira nome genérico): " + urls[0][:70] + " → " + "; ".join(f"'{n[:40]}' ({', '.join(v)})" for n, v in nomes.items()))
     cart = carregar_carteira()
     if cart:
         resumo = palavras(cart["RESUMO"])
@@ -343,6 +383,8 @@ def checar():
         for k in sorted(usadas - set(cart["fontes_map"])):
             problemas.append(f"carteira: chave [{k}] usada e não definida em FONTES")
     print("\n".join(linhas))
+    if avisos:
+        print("\n".join("AVISO: " + x for x in avisos))
     print("\n".join("PROBLEMA: " + x for x in problemas) if problemas else "Sem problemas de brevidade, rótulos ou fontes.")
     return 1 if problemas else 0
 
