@@ -5,6 +5,7 @@ Uso:
     python scripts/montar_relatorio.py            # rascunho: relatorio.md + relatorio-parcial.html (aceita partes faltando)
     python scripts/montar_relatorio.py --final    # entrega: exige tudo pronto e revisão APROVADA; gera HTML e PDF com o nome final
     python scripts/montar_relatorio.py --final --sem-pdf
+    python scripts/montar_relatorio.py --final --so CXSE3,SAPR11   # entrega parcial: só ativos aprovados na revisão
     python scripts/montar_relatorio.py --checar   # só confere limites de palavras, rótulos e chaves de fonte (item F do revisor)
 
 Entradas (em session/):
@@ -109,10 +110,9 @@ def disclaimer():
 
 # ---------------------------------------------------------------- numeração única das fontes
 def chave_dedupe(texto):
-    url = re.search(r"https?://\S+", texto)
-    ref = re.search(r"ref\.\s*([^—]+)", texto)
-    base = url.group(0).rstrip(".,;)") if url else texto.lower()
-    return base + "|" + (ref.group(1).strip() if ref else "")
+    """Mesmo conjunto de URLs = mesma fonte (a data de referência não cria fonte nova; fontes com URLs diferentes não se fundem)."""
+    urls = sorted({u.rstrip(".,;)") for u in re.findall(r"https?://\S+", texto)})
+    return "|".join(urls) if urls else texto.lower()
 
 
 class Numerador:
@@ -271,6 +271,15 @@ def palavras(texto):
 
 ROTULOS = ["Em uma linha.", "Por que importa.", "Em números.", "O que observar."]
 
+# Classes de falha que se repetiam nas revisões e que um script pega sem LLM (texto do leitor, fora de LACUNAS):
+NARRACAO = re.compile(
+    r"não (?:foi |foram )?encontrad|nos dados\b|a fonte não informa|dados lidos|ver lacunas|ferramenta automática|resumo automático|"
+    r"não encontramos|nas fontes lidas|não consta nas fontes|\blido em\b|foi lido\b|não li\b|não consegui|"
+    r"segundo o agregador, mas|divergência entre fontes|fontes divergem", re.I)
+JUIZO = re.compile(
+    r"\bbarat[oa]s?\b|\bcar[oa]s?\b|descontad[oa]|o mercado desconta|esticad[oa]|vale a pena|oportunidade|\bcompre\b|"
+    r"\bmantenha\b|aproveite|o preço já incorpora|o mercado já reflete|vale menos que as partes|vale o recorrente", re.I)
+
 
 def checar():
     ativos, _, _ = ler_ativos()
@@ -297,11 +306,28 @@ def checar():
         if at > 40: problemas.append(f"{a}: texto de atenção com {at} palavras (limite 40)")
         if re.search(r"(?m)^\s*\|", c):
             problemas.append(f"{a}: tabela no cartão (a leitura rápida não tem tabelas)")
+        for nome, texto in (("cartão", p["cartao"]), ("Saiba mais", p["saiba"]), ("frase", p["frase"]), ("atenção", p["atencao"])):
+            for i, linha in enumerate(texto.splitlines(), 1):
+                for m in NARRACAO.finditer(linha):
+                    problemas.append(f"{a} ({nome}, linha {i}): narração da coleta ou divergência de fontes no texto do leitor: '{m.group(0)}'")
+                for m in JUIZO.finditer(linha):
+                    problemas.append(f"{a} ({nome}, linha {i}): juízo de valor ou linguagem proibida: '{m.group(0)}'")
         usadas = set(CHAVE.findall(" ".join([p["cartao"], p["saiba"], p["frase"], p["atencao"]])))
         for k in sorted(usadas - set(p["fontes"])):
             problemas.append(f"{a}: chave [{k}] usada e não definida em FONTES")
         for k in sorted(set(p["fontes"]) - usadas):
             problemas.append(f"{a}: fonte [{k}] listada e não usada")
+    # a mesma URL em partes diferentes precisa ter o mesmo nome (a fonte é uma só); nome de uma empresa só vale para fonte só dela
+    por_url = {}
+    for a in ativos:
+        p = carregar_parte(a)
+        for k, texto in (p["fontes"].items() if p else []):
+            urls = tuple(sorted({u.rstrip(".,;)") for u in re.findall(r"https?://\S+", texto)}))
+            if urls:
+                por_url.setdefault(urls, {}).setdefault(texto.split(" — http")[0].strip(), []).append(f"{a}:{k}")
+    for urls, nomes in por_url.items():
+        if len(nomes) > 1:
+            problemas.append("fonte compartilhada com nomes diferentes (use um nome genérico em todas as partes): " + urls[0][:70] + " → " + "; ".join(f"'{n[:40]}' ({', '.join(v)})" for n, v in nomes.items()))
     cart = carregar_carteira()
     if cart:
         resumo = palavras(cart["RESUMO"])
@@ -309,6 +335,10 @@ def checar():
         linhas.append(f"carteira: resumo {resumo}/60, carteira e cenário {breve}/60")
         if resumo > 60: problemas.append(f"carteira: resumo com {resumo} palavras (limite 60)")
         if breve > 60: problemas.append(f"carteira: 'Carteira e cenário' com {breve} palavras (limite 60)")
+        for k in ("RESUMO", "CARTEIRA_BREVE", "SAIBA_CARTEIRA", "SAIBA_CENARIO"):
+            for i, linha in enumerate(cart.get(k, "").splitlines(), 1):
+                for m in list(NARRACAO.finditer(linha)) + list(JUIZO.finditer(linha)):
+                    problemas.append(f"carteira ({k}, linha {i}): '{m.group(0)}'")
         usadas = set(CHAVE.findall(" ".join(v for k, v in cart.items() if k != "fontes_map" and isinstance(v, str))))
         for k in sorted(usadas - set(cart["fontes_map"])):
             problemas.append(f"carteira: chave [{k}] usada e não definida em FONTES")
@@ -340,19 +370,38 @@ def montar(final):
     ativos, alias, _ = ler_ativos()
     if not ativos:
         sys.exit("session/briefing.md sem ativos.")
+    subset = None
+    if "--so" in sys.argv:  # entrega parcial (rules/fluxo.md: no último ciclo reprovado, só o que foi aprovado)
+        subset = [x.strip().upper() for x in sys.argv[sys.argv.index("--so") + 1].split(",") if x.strip()]
+        desconhecidos = [x for x in subset if x not in ativos]
+        if desconhecidos:
+            sys.exit("--so com ativo fora do briefing: " + ", ".join(desconhecidos))
+        ativos = [a for a in ativos if a in subset]
     partes = {a: carregar_parte(a) for a in ativos}
     prontas = [a for a in ativos if partes[a]]
     faltam = [a for a in ativos if not partes[a]]
-    cart = carregar_carteira()
-    veredito = frontmatter((SESSAO / "revisao.md").read_text(encoding="utf-8")).get("veredito", "") if (SESSAO / "revisao.md").is_file() else ""
+    cart = None if subset else carregar_carteira()
+    fm_rev = frontmatter((SESSAO / "revisao.md").read_text(encoding="utf-8")) if (SESSAO / "revisao.md").is_file() else {}
+    veredito = fm_rev.get("veredito", "")
+    fora_md = ""
+    if subset and (SESSAO / "partes" / "_fora.md").is_file():
+        fora_md = (SESSAO / "partes" / "_fora.md").read_text(encoding="utf-8").strip()
     if final:
         erros = []
         if faltam:
             erros.append("partes faltando: " + ", ".join(faltam))
-        if not cart:
-            erros.append("falta session/partes/_carteira.md")
-        if veredito != "APROVADO":
-            erros.append(f"revisão não aprovada (veredito: {veredito or 'ausente'})")
+        if subset:
+            aprovados = [x.strip().upper() for x in fm_rev.get("aprovados", "").split(",") if x.strip()]
+            fora_da_lista = [a for a in subset if a not in aprovados]
+            if fora_da_lista:
+                erros.append("ativos sem aprovação registrada em session/revisao.md ('aprovados:'): " + ", ".join(fora_da_lista))
+            if not fora_md:
+                erros.append("falta session/partes/_fora.md (o que ficou de fora e por quê)")
+        else:
+            if not cart:
+                erros.append("falta session/partes/_carteira.md")
+            if veredito != "APROVADO":
+                erros.append(f"revisão não aprovada (veredito: {veredito or 'ausente'})")
         if erros:
             sys.exit("Entrega bloqueada: " + "; ".join(erros))
     if not prontas:
@@ -428,6 +477,8 @@ def montar(final):
         md.append(f"> **Relatório parcial.** Ativos ainda em preparação: {', '.join(faltam)}.\n")
     md.append("# Leitura rápida\n")
     md.append("## Em resumo\n")
+    if fora_md:
+        md.append(fora_md + "\n")
     if cart:
         md.append(T[("_carteira", "resumo")] + "\n")
     md.append("| Ativo | Situação | Em uma frase |\n| --- | --- | --- |")
@@ -522,17 +573,19 @@ def montar(final):
         ls = [re.sub(r"^\s*-\s*(CONCLUSÃO:\s*)?", "", l) for l in T[(a, "lacunas")].splitlines() if l.strip().startswith("-")]
         if ls:
             lac_html += f"<li><strong>{a}</strong><ul>" + "".join(f"<li>{refs(inline(x))}</li>" for x in ls) + "</ul></li>\n"
-    resumo_html = fmt(T[("_carteira", "resumo")]) if cart else "<p>Resumo da carteira em preparação.</p>"
+    resumo_html = fmt(T[("_carteira", "resumo")]) if cart else ("" if subset else "<p>Resumo da carteira em preparação.</p>")
+    if fora_md:
+        resumo_html = '<div class="nota">' + md_para_html(fora_md) + "</div>" + resumo_html
     if faltam:
         resumo_html = f'<p class="nota"><strong>Relatório parcial.</strong> Em preparação: {", ".join(faltam)}.</p>' + resumo_html
     rep = {
         "TITULO": H.escape(titulo), "META": H.escape(meta), "RESUMO": resumo_html, "SINTESE_LINHAS": linhas_sint,
         "ALERTAS": alertas, "CARTOES": cartoes,
-        "CARTEIRA_BREVE": fmt(T[("_carteira", "breve")]) if cart else "<p>Em preparação.</p>",
-        "LIMITES": re.sub(r"</?ul>", "", fmt(T[("_carteira", "limites")])) if cart else "<li>Em preparação.</li>",
+        "CARTEIRA_BREVE": fmt(T[("_carteira", "breve")]) if cart else ("<p>Não incluída nesta entrega parcial.</p>" if subset else "<p>Em preparação.</p>"),
+        "LIMITES": re.sub(r"</?ul>", "", fmt(T[("_carteira", "limites")])) if cart else ("<li>A visão da carteira e do cenário não foi incluída nesta entrega parcial.</li>" if subset else "<li>Em preparação.</li>"),
         "ATIVOS": secoes_ativos,
-        "CONSOLIDADA": fmt(T[("_carteira", "s_cart")]) if cart else "<p>Em preparação.</p>",
-        "MACRO": fmt(T[("_carteira", "s_cen")]) if cart else "<p>Em preparação.</p>",
+        "CONSOLIDADA": fmt(T[("_carteira", "s_cart")]) if cart else ("<p>Não incluída nesta entrega parcial.</p>" if subset else "<p>Em preparação.</p>"),
+        "MACRO": fmt(T[("_carteira", "s_cen")]) if cart else ("<p>Não incluído nesta entrega parcial.</p>" if subset else "<p>Em preparação.</p>"),
         "LACUNAS": lac_html, "FONTES": fontes_html,
         "DISCLAIMER": re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", H.escape(disclaimer())),
     }
@@ -552,7 +605,7 @@ def montar(final):
         return 0
 
     tickers = "-".join(ativos) if len(ativos) <= 4 else "-".join(ativos[:3]) + f"-mais-{len(ativos) - 3}"
-    base = f"relatorio-{hoje.strftime('%Y-%m-%d-%H%M')}-{tickers}"
+    base = f"relatorio-{hoje.strftime('%Y-%m-%d-%H%M')}-{tickers}" + ("-parcial" if subset else "")
     destino = SESSAO / f"{base}.html"
     destino.write_text(tpl, encoding="utf-8")
     print(f"HTML: {_rel(destino)}")

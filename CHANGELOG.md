@@ -17,6 +17,11 @@ Sessões que sobrevivem ao limite de uso, coleta por script e HTML montado aos p
 - `scripts/montar_relatorio.py`: junta `session/partes/*.md` e gera `relatorio.md`, rascunho em HTML (`relatorio-parcial.html`, com ativos pendentes marcados "Em preparação") e, com `--final`, HTML e PDF com nome por data, hora e ativos. Faz tabela-síntese, ordem por gravidade, alertas, lacunas e numeração única das fontes (sem duplicar). Bloqueia a entrega sem revisão aprovada. Com `--checar`, confere limites de palavras, rótulos e chaves de fonte.
 - Formatos `templates/parte-ativo.md` e `templates/parte-carteira.md`; teste 09 (retomada e coleta por script).
 
+### Entrega parcial e revisão
+- `montar_relatorio.py --final --so A,B`: no último ciclo reprovado, entrega só os ativos listados em `aprovados:` de `session/revisao.md`, com o aviso `_fora.md` (o que ficou de fora e por quê) no topo e `-parcial` no nome. A trava de aprovação continua: sem `aprovados:` o script recusa.
+- `--checar` detecta a mesma URL com nomes diferentes em partes diferentes (fonte compartilhada com nome de uma empresa), falha que reprovava vários ativos de uma vez; `templates/parte-ativo.md` manda dar nome genérico a essas fontes.
+- A deduplicação de fontes passou a usar o conjunto de URLs (antes, a primeira URL), e a revisão pode ser fatiada em três revisores independentes (leitura rápida e carteira; ativos 1–7; ativos 8–13 e rodapé).
+
 ### Alterado
 - A análise é escrita **por ativo** em `session/partes/` e o relatório é montado por script (antes, um analista escrevia tudo e o orquestrador montava à mão).
 - Os pesquisadores fazem só as pendências que o script não cobre.

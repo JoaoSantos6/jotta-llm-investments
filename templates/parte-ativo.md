@@ -2,7 +2,9 @@
      junta todas as partes: tabela-síntese, alertas, ordem, numeração das fontes, HTML e PDF.
      Siga rules/escrita.md (seção 2a) e o cartão de templates/relatorio.md.
      Citações usam chaves [TICKER-n] (ex.: [TAEE3-4]); o montador troca por números únicos e junta fontes repetidas.
-     Dados macro: [MACRO-n] com a fonte listada em ## FONTES como qualquer outra. -->
+     Dados macro: [MACRO-n] com a fonte listada em ## FONTES como qualquer outra.
+     Cada fonte tem UMA URL. Fonte que traz dados de várias empresas (arquivos da CVM, da B3) leva nome genérico
+     (ex.: "CVM — comunicados ao mercado (IPE), arquivo de 2026"), igual em todas as partes, nunca o nome de uma empresa. -->
 ---
 ativo: TICKER
 nome: Nome curto

@@ -14,6 +14,14 @@ saidas: resposta no chat (formato chat) ou arquivo(s) session/relatorio-AAAA-MM-
 
 A montagem é **determinística**: `python scripts/montar_relatorio.py` junta `session/partes/*.md` e gera `session/relatorio.md` e um rascunho (`session/relatorio-parcial.html`), mesmo com ativos faltando (marcados "Em preparação"). Com `--final`, ele exige todas as partes, `_carteira.md` e `session/revisao.md` com `veredito: APROVADO`, numera as fontes uma única vez e gera `session/relatorio-AAAA-MM-DD-HHMM-ATIVOS.html` e o `.pdf` com o mesmo nome-base. Os renderizadores abaixo descrevem o que ele faz; use o script em vez de montar à mão.
 
+## Entrega parcial (último ciclo reprovado)
+
+Se a revisão reprovar também no último ciclo (`rules/fluxo.md`), entregue **só o que foi aprovado**:
+
+1. Registre em `session/revisao.md`, no frontmatter, `aprovados: ATIVO1, ATIVO2` (só os ativos sem bloqueante).
+2. Escreva `session/partes/_fora.md`: o que ficou de fora e por quê, em linguagem para o leitor, sem códigos internos.
+3. Rode `python scripts/montar_relatorio.py --final --so ATIVO1,ATIVO2`. O script recusa ativos que não estão em `aprovados:`, não inclui a carteira e o cenário, mostra o aviso de entrega parcial no topo e põe `-parcial` no nome do arquivo.
+
 ## O que o chat recebe: só o que foi pedido
 
 | Formato pedido | O chat traz |
