@@ -175,11 +175,29 @@ def validar_testes():
                 erro(caminho, f"seção ausente: {secao}")
 
 
+def validar_nada_de_sessao_versionado():
+    """Dados e relatórios de carteira nunca entram no git (rules/privacidade.md)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "ls-files"], cwd=RAIZ, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    if r.returncode != 0:
+        return
+    proibido = re.compile(r"^session/|(^|/)relatorio-[^/]+\.(html|pdf)$|(^|/)relatorio-parcial\.html$|\.pdf$|(^|/)STATE\.md$|(^|/)_cache/")
+    for arq in r.stdout.splitlines():
+        if proibido.search(arq):
+            erro(RAIZ / arq, "arquivo de sessão/relatório versionado (rules/privacidade.md): remova do git")
+
+
 def validar_gitignore():
     caminho = RAIZ / ".gitignore"
     linhas = caminho.read_text(encoding="utf-8").splitlines() if caminho.is_file() else []
     if not any(linha.strip().strip("/") == "session" for linha in linhas):
         erro(RAIZ / "AGENTS.md", ".gitignore não ignora session/")
+    for padrao in ("relatorio-*.html", "relatorio-*.pdf", "*.pdf"):
+        if padrao not in [linha.strip() for linha in linhas]:
+            erro(caminho, f".gitignore sem o padrão {padrao}")
 
 
 def main():
@@ -193,6 +211,7 @@ def main():
     validar_scripts()
     validar_testes()
     validar_gitignore()
+    validar_nada_de_sessao_versionado()
     if erros:
         print(f"{len(erros)} problema(s) encontrado(s):")
         for item in erros:

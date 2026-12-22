@@ -12,3 +12,4 @@ Este repositório é agnóstico de LLM. Todas as instruções estão em [`AGENTS
 - Use WebSearch/WebFetch para a coleta, sempre respeitando `knowledge/fontes.md`.
 - Para PDF, prefira `python scripts/gerar_pdf.py session/relatorio-AAAA-MM-DD-HHMM-ATIVOS.html` (nome do arquivo em `skills/gerar-relatorio`).
 - Em HTML/PDF, envie o arquivo com `SendUserFile` e responda só com ele e o aviso legal.
+- **Commits:** só arquivos do framework. Nunca `session/`, relatórios gerados (HTML, PDF), dados de ativos ou `STATE.md` (`rules/privacidade.md`). Antes de commitar, confira `git diff --cached --name-only`.

@@ -1,6 +1,14 @@
 # Carteira e artefatos da sessão do usuário — nunca versionar (rules/privacidade.md)
 session/
 
+# Relatórios e dados de carteira gerados (em qualquer pasta): nunca versionar
+relatorio-*.html
+relatorio-*.pdf
+relatorio-parcial.html
+*.pdf
+STATE.md
+_cache/
+
 # Python
 __pycache__/
 *.pyc
