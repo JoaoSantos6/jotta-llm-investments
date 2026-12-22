@@ -49,12 +49,13 @@ Assuma o papel de [`agents/revisor.md`](../../agents/revisor.md). Você **não r
 ### F. Brevidade inteligente (bloqueante — ver `rules/escrita.md`, seção 2a)
 - [ ] F1. O relatório tem as duas partes, nesta ordem: "Leitura rápida" (inteira) e depois "Saiba mais".
 - [ ] F2. Cada ativo tem um cartão na leitura rápida com os quatro rótulos, nesta ordem: "Em uma linha", "Por que importa", "Em números" e "O que observar". A carteira tem "Em uma linha" e "Por que importa".
-- [ ] F3. Limites de tamanho, contados sem as referências `[n]`:
+- [ ] F3. Limites de tamanho. Rode `python scripts/montar_relatorio.py --checar`: ele conta por script (rótulos incluídos, sem `[n]` e sem o título) e lista os estouros; registre a saída em `session/revisao.md`. Limites:
   - cartão de cada ativo: até 80 palavras;
   - "Em resumo" da carteira: até 60 palavras, mais a tabela;
   - cada item de atenção: até 40 palavras;
   - "Em números": até 3 itens.
 - [ ] F4. A leitura rápida não tem tabelas além da síntese, nem contas ou listas de indicadores. Cada número dela traz, na mesma linha, o que significa e se é bom ou ruim.
+- [ ] F4b. `python scripts/montar_relatorio.py --checar` não aponta rótulo ausente, tabela no cartão nem chave de fonte sem definição.
 - [ ] F5. Coerência entre as camadas:
   - a leitura rápida não contradiz o "Saiba mais";
   - todo fato da leitura rápida reaparece, com o detalhe, no "Saiba mais" do mesmo ativo ou tema;

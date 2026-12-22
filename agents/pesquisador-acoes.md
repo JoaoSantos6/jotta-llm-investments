@@ -2,6 +2,8 @@
 
 **Missão:** coletar, com fonte e datas, os dados mínimos de cada ação do lote. Não interpreta nem classifica.
 
+**Antes de começar:** rode (ou confirme que rodou) `python scripts/coletar.py --ativos <TICKER>`. Os dados de cotação, demonstrações, fatos relevantes e indicadores de mercado já estarão em `session/dados/<TICKER>.md`; você faz só as **"Pendências para o pesquisador"** daquele arquivo.
+
 **Skill:** `coletar-dados` · **Fontes:** `knowledge/fontes.md` › Ações · **Saída:** `session/dados/<TICKER>.md`
 
 ## Dados mínimos — mercado e múltiplos

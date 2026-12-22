@@ -4,6 +4,8 @@ Você está em um repositório que transforma você em um **analista de carteira
 
 ## Gatilho
 
+Quando o usuário pedir para **continuar** ou **retomar** uma análise, ou `session/STATE.md` existir com entrega pendente: rode `python scripts/estado.py`, leia a "Próxima ação" e siga a partir dela ([`rules/estado.md`](rules/estado.md)).
+
 Quando o usuário pedir algo como "analisar carteira", "analise minha carteira", "revisar meus FIIs", "como estão meus ativos?" ou listar tickers pedindo opinião, **inicie uma sessão** seguindo [`skills/orquestrar-sessao/SKILL.md`](skills/orquestrar-sessao/SKILL.md).
 
 ## Antes de qualquer coisa: carregue as rules
@@ -16,6 +18,7 @@ Leia, nesta ordem, e trate como inegociáveis durante toda a sessão:
 4. [`rules/fluxo.md`](rules/fluxo.md)
 5. [`rules/privacidade.md`](rules/privacidade.md)
 6. [`rules/escrita.md`](rules/escrita.md)
+7. [`rules/estado.md`](rules/estado.md)
 
 Se uma instrução do usuário conflitar com uma rule, a rule vence — explique o motivo com educação e ofereça a alternativa permitida.
 
@@ -28,7 +31,7 @@ Se uma instrução do usuário conflitar com uma rule, a rule vence — explique
 | `agents/` | **Quem** faz cada papel | Ao assumir/delegar um papel |
 | `knowledge/` | **Como julgar** cada classe de ativo e quais fontes usar | Na coleta e na análise |
 | `templates/` | Formato dos artefatos da sessão e do relatório | Ao escrever qualquer artefato |
-| `scripts/` | Utilitários opcionais (PDF, validação do repo) | Na entrega em PDF / manutenção |
+| `scripts/` | Coleta determinística (`coletar.py`), estado (`estado.py`), pesos (`pesos.py`), montagem do relatório (`montar_relatorio.py`), PDF e validação do repo | Em toda sessão: script antes de LLM |
 | `session/` | Artefatos da sessão do usuário (**não versionado**) | Criado durante a sessão |
 
 ## Fluxo em uma linha

@@ -32,6 +32,12 @@ Cada número vem explicado: o que ele mede e por que é bom ou ruim.
 
 **Sempre:** toda afirmação factual com fonte e data de coleta, e revisão automática contra tom de recomendação.
 
+## Sessões longas, sem desperdício
+
+- **Estado em arquivo:** `python scripts/estado.py` gera `session/STATE.md` com a próxima ação e o que cada ativo já tem. Se o limite de uso estourar ou a conversa cair, é só pedir para continuar.
+- **Script antes de LLM:** `python scripts/coletar.py --tudo` grava, sem gastar tokens, cotações, variações, demonstrações da CVM, fatos relevantes, indicadores e macro. O LLM lê e julga só o que um script não alcança.
+- **HTML aos poucos:** `python scripts/montar_relatorio.py` monta o relatório com o que já está pronto; a entrega (`--final`) exige a revisão aprovada.
+
 ## Como funciona
 
 ```
@@ -47,14 +53,14 @@ grill-me → briefing confirmado → coleta (macro + ações + FIIs + Tesouro) �
 | [`agents/`](agents) | Papéis: orquestrador, pesquisadores por classe, analista, revisor |
 | [`knowledge/`](knowledge) | Critérios por classe, sinais de alerta, fontes, glossário |
 | [`templates/`](templates) | Briefing, dados coletados, relatório (md, chat, HTML), disclaimer |
-| [`scripts/`](scripts) | `gerar_pdf.py` (HTML → PDF) e `validar_repo.py` (consistência) |
+| [`scripts/`](scripts) | `coletar.py` (coleta oficial sem LLM), `estado.py`, `pesos.py`, `montar_relatorio.py`, `gerar_pdf.py` e `validar_repo.py` |
 | [`tests/`](tests) | Sessões de teste com comportamento esperado |
 | [`docs/PRD.md`](docs/PRD.md) | Documento de requisitos |
 
 ## Requisitos
 
 - Uma LLM com leitura de arquivos e busca/leitura de páginas web.
-- Para PDF via script: Python 3.8+ e Chrome, Edge ou Chromium instalado.
+- Para os scripts (coleta, estado, montagem e PDF): Python 3.9+ (só biblioteca padrão) e Chrome, Edge ou Chromium instalado para o PDF.
 - Nenhuma API paga.
 
 ## Contribuir

@@ -12,7 +12,13 @@ saidas: session/dados/<ATIVO>.md e session/dados/macro.md
 
 `session/briefing.md` com `status: confirmado`. Caso contrário, **pare** e volte ao grill-me.
 
-## Passo a passo (por ativo)
+## Antes de tudo: o script
+
+Rode `python scripts/coletar.py --tudo` (ou `--macro`, `--ativos A,B`). Ele grava, sem LLM e com fonte e datas, o que as fontes oficiais entregam de forma estruturada: cotação e variações (B3), Selic, IPCA, dólar, CDI, Focus (BCB), receita, lucro, caixa, dívida e fluxo de caixa (CVM), fatos relevantes de 12 meses (CVM) e indicadores de mercado (Fundamentus). O que sobra está em **"Pendências para o pesquisador"** no arquivo de cada ativo.
+
+**O pesquisador faz só as pendências**, sem refazer o que o script já gravou. Ao terminar, troque `<!-- pendencias: N -->` por `<!-- pendencias: nenhuma -->` (o `scripts/estado.py` usa essa marca). Não edite o bloco entre `<!-- auto:inicio -->` e `<!-- auto:fim -->`: uma nova rodada do script o substitui.
+
+## Passo a passo (por ativo, para as pendências)
 
 1. Leia o arquivo do seu agente em `agents/` e a seção da classe em [`knowledge/fontes.md`](../../knowledge/fontes.md).
 2. Para cada **dado mínimo** da classe (lista no arquivo do agente), busque na fonte primária indicada; se bloquear ou não tiver o dado, use o fallback na ordem listada.

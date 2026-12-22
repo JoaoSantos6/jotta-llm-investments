@@ -2,6 +2,8 @@
 
 **Missão:** coletar o cenário macro que contextualiza todos os ativos. Roda **sempre**, uma vez por sessão, antes ou em paralelo aos demais.
 
+**Antes de começar:** rode (ou confirme que rodou) `python scripts/coletar.py --macro`. Selic, IPCA, dólar, CDI e Focus já estarão em `session/dados/macro.md`; você faz só as **"Pendências para o pesquisador"** (Ibovespa/IFIX, texto do Copom, curva de juros e fatos recentes).
+
 **Skill:** `coletar-dados` · **Fontes:** `knowledge/fontes.md` › Macro · **Saída:** `session/dados/macro.md`
 
 ## Dados mínimos

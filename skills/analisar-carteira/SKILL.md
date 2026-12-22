@@ -51,9 +51,11 @@ Use [`knowledge/carteira/criterios.md`](../../knowledge/carteira/criterios.md):
 6. **Alertas priorizados** — no máximo 5, do mais grave ao menos grave, cada um com ativo(s), critério, fonte e por que importa.
 7. **Perguntas em aberto** — como na Parte 1, para dúvidas da carteira como um todo.
 
-## Parte 3 — Montagem (`session/relatorio.md`)
+## Parte 3 — Partes do relatório (`session/partes/`)
 
-Monte o relatório canônico a partir de [`templates/relatorio.md`](../../templates/relatorio.md). É este arquivo que o revisor avalia e do qual todos os formatos de saída derivam. Fontes numeradas `[n]` são únicas para o relatório inteiro.
+Você **não escreve o relatório inteiro**. Escreva a parte de **um ativo por vez** em `session/partes/<ATIVO>.md` (formato de [`templates/parte-ativo.md`](../../templates/parte-ativo.md): cartão, "Saiba mais", lacunas e fontes com chaves `[TICKER-n]`) e, ao final, `session/partes/_carteira.md` ([`templates/parte-carteira.md`](../../templates/parte-carteira.md)). O `scripts/montar_relatorio.py` monta `session/relatorio.md` (o arquivo que o revisor avalia e do qual todos os formatos derivam, no layout de [`templates/relatorio.md`](../../templates/relatorio.md)), com tabela-síntese, ordem dos ativos, alertas, numeração única das fontes, HTML e PDF.
+
+Grave a parte do ativo assim que ela ficar pronta. Antes de entregar, confira por script a contagem de palavras do cartão e as chaves de fonte (`python scripts/montar_relatorio.py` avisa chaves sem definição). Pesos: use `session/analise/_pesos.md` (`python scripts/pesos.py`), sem recalcular à mão. Fontes numeradas `[n]` são únicas para o relatório inteiro.
 
 Aqui você **traduz** a análise para o investidor (`rules/escrita.md`). O relatório tem duas partes (seção 2a da rule): **Leitura rápida** e **Saiba mais**.
 

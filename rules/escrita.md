@@ -1,6 +1,6 @@
 # Rule — Escrita para o leitor
 
-> Revisado em: 2026-11-01
+> Revisado em: 2026-12-22
 
 Quem lê o relatório quer saber duas coisas: **meus ativos estão bem?** e **existe alguma ameaça à frente?** Essa pessoa não sabe, e não precisa saber, como o framework funciona por dentro. Esta rule vale para tudo que o usuário lê: `session/relatorio.md`, a versão de chat, o HTML e o PDF.
 
@@ -53,8 +53,8 @@ Depois desses rótulos vem o link para o "Saiba mais" do mesmo bloco.
 
 ### Regras da camada 1
 
-- **Limite de tamanho:**
-  - cartão de cada ativo: até **80 palavras**, sem contar as referências `[n]`;
+- **Limite de tamanho** (contagem: palavras do texto, **incluindo os rótulos fixos** como "Em uma linha.", e **sem** o título do cartão e sem as referências `[n]`; é a contagem de `python scripts/montar_relatorio.py --checar`):
+  - cartão de cada ativo: até **80 palavras**;
   - "Em resumo" da carteira: até **60 palavras**, mais a tabela-síntese;
   - cada item de "O que merece sua atenção": até **40 palavras**.
 - **Sem tabelas**, exceto a tabela-síntese (ativo · situação · em uma frase). Sem listas de indicadores e sem contas.

@@ -2,6 +2,27 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] — 2026-12-22
+
+Sessões que sobrevivem ao limite de uso, coleta por script e HTML montado aos poucos.
+
+### Adicionado
+- **Estado da sessão** (`rules/estado.md`, `scripts/estado.py`): `session/STATE.md` é gerado a partir dos arquivos, mostra a próxima ação e o que cada ativo já tem (dados, coleta pontual, análise, parte do relatório) e marca partes `desatualizadas`. Retomar vira ler uma tela e seguir de onde parou. Subagentes gravam o arquivo do ativo antes de responder, respondem em até 5 linhas e não são retomados com transcrição longa.
+- **Coleta determinística** (`scripts/coletar.py` e `scripts/coleta/`), sem LLM e com fonte, URL e datas:
+  - macro: Selic, IPCA, dólar, CDI acumulado e Boletim Focus (BCB);
+  - ações: cotação e variações de 1 semana, 12 meses e 5 anos (B3, COTAHIST), receita, lucro, caixa, dívida e fluxo de caixa (CVM, ITR/DFP), fatos relevantes de 12 meses (CVM, IPE) e indicadores de mercado (Fundamentus);
+  - downloads com cache em `session/_cache/`, verificação de integridade e nova tentativa;
+  - a seção "Pendências para o pesquisador" diz o que sobra para o LLM: release, Formulário de Referência, pares, consenso e causas de eventos.
+- `scripts/pesos.py`: pesos da carteira (quantidade × cotação) sem LLM.
+- `scripts/montar_relatorio.py`: junta `session/partes/*.md` e gera `relatorio.md`, rascunho em HTML (`relatorio-parcial.html`, com ativos pendentes marcados "Em preparação") e, com `--final`, HTML e PDF com nome por data, hora e ativos. Faz tabela-síntese, ordem por gravidade, alertas, lacunas e numeração única das fontes (sem duplicar). Bloqueia a entrega sem revisão aprovada. Com `--checar`, confere limites de palavras, rótulos e chaves de fonte.
+- Formatos `templates/parte-ativo.md` e `templates/parte-carteira.md`; teste 09 (retomada e coleta por script).
+
+### Alterado
+- A análise é escrita **por ativo** em `session/partes/` e o relatório é montado por script (antes, um analista escrevia tudo e o orquestrador montava à mão).
+- Os pesquisadores fazem só as pendências que o script não cobre.
+- `rules/escrita.md` 2a: a contagem de palavras do cartão inclui os rótulos fixos e exclui o título e as referências `[n]`. O revisor usa `--checar` no item F3.
+- `validar_repo.py` compila os scripts e confere os formatos das partes e as menções no orquestrador.
+
 ## [1.5.0] — 2026-11-02
 
 Entrega em arquivo mais limpa.
