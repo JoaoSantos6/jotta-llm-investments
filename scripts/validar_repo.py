@@ -12,6 +12,7 @@ Sai com código 1 se houver erro.
 
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -23,6 +24,9 @@ MARCADORES_HTML = [
 # Brevidade inteligente (rules/escrita.md, seção 2a): rótulos que todo template de relatório precisa ter
 ROTULOS_BREVIDADE = ["Em uma linha", "Por que importa", "Em números", "O que observar", "Saiba mais"]
 TEMPLATES_RELATORIO = ["relatorio.md", "relatorio-chat.md", "relatorio.html"]
+SCRIPTS_PY = ["estado.py", "coletar.py", "pesos.py", "montar_relatorio.py", "gerar_pdf.py", "validar_repo.py"]
+PARTES = {"parte-ativo.md": ["## CARTAO", "## SAIBA_MAIS", "## LACUNAS", "## FONTES", "gravidade:"],
+          "parte-carteira.md": ["## RESUMO", "## CARTEIRA_BREVE", "## LIMITES", "## SAIBA_CARTEIRA", "## SAIBA_CENARIO", "## FONTES"]}
 TEMPLATES_LEITOR = ["relatorio.md", "relatorio-chat.md", "relatorio.html", "disclaimer.md"]
 CODIGO_INTERNO = re.compile(r"\b(?:AC|FI|FT|FP|FO|FH|TD|CA)-\d+\b|\bQ[1-7]\b")
 SECOES_TESTE = ["## Entrada", "## Comportamento esperado", "## Reprova se"]
@@ -136,6 +140,30 @@ def validar_brevidade():
         erro(RAIZ / "templates" / "relatorio.html", "template sem botão 'Saiba mais' (class=\"saiba\")")
 
 
+def validar_scripts():
+    """Scripts compilam, e o framework documenta estado, partes e coleta determinística."""
+    import py_compile
+    for nome in SCRIPTS_PY + [f"coleta/{p.name}" for p in (RAIZ / "scripts" / "coleta").glob("*.py")]:
+        caminho = RAIZ / "scripts" / nome
+        if not caminho.is_file():
+            erro(caminho, "script ausente")
+            continue
+        try:
+            py_compile.compile(str(caminho), doraise=True, cfile=str(Path(tempfile.gettempdir()) / "validar_repo.pyc"))
+        except py_compile.PyCompileError as e:
+            erro(caminho, f"não compila: {e.msg.strip().splitlines()[-1]}")
+    for nome, secoes in PARTES.items():
+        caminho = RAIZ / "templates" / nome
+        texto = caminho.read_text(encoding="utf-8") if caminho.is_file() else ""
+        for s in secoes:
+            if s not in texto:
+                erro(caminho, f"formato de parte sem '{s}'")
+    orq = (RAIZ / "skills" / "orquestrar-sessao" / "SKILL.md").read_text(encoding="utf-8")
+    for termo in ("scripts/estado.py", "scripts/coletar.py", "scripts/montar_relatorio.py"):
+        if termo not in orq:
+            erro(RAIZ / "skills" / "orquestrar-sessao" / "SKILL.md", f"não menciona {termo}")
+
+
 def validar_testes():
     sessoes = sorted((RAIZ / "tests" / "sessoes").glob("*.md"))
     if not sessoes:
@@ -162,6 +190,7 @@ def main():
     validar_template_html()
     validar_templates_leitor()
     validar_brevidade()
+    validar_scripts()
     validar_testes()
     validar_gitignore()
     if erros:

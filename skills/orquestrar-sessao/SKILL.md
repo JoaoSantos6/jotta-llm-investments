@@ -1,39 +1,46 @@
 ---
 nome: orquestrar-sessao
-descricao: Conduz uma sessão de análise de carteira do início ao fim, chamando as demais skills na ordem e respeitando as portas.
+descricao: Conduz uma sessão de análise de carteira do início ao fim, chamando as demais skills na ordem, respeitando as portas e podendo ser retomada de onde parou.
 papel: agents/orquestrador.md
 entradas: pedido do usuário
-saidas: session/ completo e relatório entregue
+saidas: session/ completo, session/STATE.md e relatório entregue
 ---
 
 # Skill — Orquestrar sessão
 
+Regras de estado e economia: [`rules/estado.md`](../../rules/estado.md). Resumo: o estado vive em `session/STATE.md` (derivado dos arquivos), cada etapa grava antes de responder, e script vem antes de LLM.
+
 ## Passo a passo
 
-1. **Preparar.** Carregue as rules (ver `AGENTS.md`). Se `session/` já tiver conteúdo, aplique `rules/privacidade.md` (arquivar ou apagar). Crie `session/`, `session/dados/` e `session/analise/`.
+1. **Preparar.** Carregue as rules (ver `AGENTS.md`).
+   - Se `session/STATE.md` existir com entrega pendente, pergunte se o usuário quer **continuar** a sessão anterior ou **recomeçar**. Ao continuar, vá para a "Próxima ação" do STATE.md (rode `python scripts/estado.py`) e pule o que já está `ok`.
+   - Se `session/` tiver uma sessão já entregue ou o usuário quiser recomeçar, aplique `rules/privacidade.md` (arquivar ou apagar).
+   - Crie `session/dados/`, `session/analise/` e `session/partes/`.
 2. **Entrevista.** Execute [`skills/grill-me`](../grill-me/SKILL.md) até `session/briefing.md` ter `status: confirmado`. *(Porta A)*
-3. **Plano de coleta.** A partir do briefing, monte a lista de trabalho:
-   - sempre: `macro` (pesquisador-macro);
-   - um item por classe presente no foco: `acoes`, `fiis`, `tesouro`;
-   - lotes de **até 5 ativos** por classe.
-   Grave o plano no topo de `session/log.md`.
-4. **Coleta.** Execute [`skills/coletar-dados`](../coletar-dados/SKILL.md):
-   - com subagentes: dispare macro + um subagente por lote **em paralelo**;
-   - sem subagentes: macro primeiro, depois cada lote em sequência.
-5. **Checagem de cobertura.** Para cada ativo, confira se `session/dados/<ATIVO>.md` existe e se os dados mínimos da classe foram coletados ou marcados `não encontrado`. Se faltar arquivo, rode a coleta de novo só para ele (1 nova tentativa).
-6. **Classificação e análise.** Execute [`skills/classificar-ativo`](../classificar-ativo/SKILL.md) e depois [`skills/analisar-carteira`](../analisar-carteira/SKILL.md).
-7. **Aprofundamento.** Leia a seção `## Perguntas em aberto` de cada `session/analise/<ATIVO>.md` e de `consolidada.md`. São dúvidas que um levantamento a mais resolveria e que mudariam a leitura do usuário (ex.: causa de uma queda forte, um dado que pode mudar a situação do ativo, um fato relevante citado sem detalhe). Para cada uma, dentro do escopo e do compliance:
-   - rode uma **coleta pontual** com o pesquisador da classe (mesmas regras de `skills/coletar-dados`), gravando em `session/dados/<ATIVO>.md`;
-   - devolva ao analista para atualizar classificação e análise.
-   Faça **uma rodada**, com até 2 perguntas por ativo. O que continuar sem resposta vai para "O que esta análise não cobriu". Registre no `session/log.md`.
-8. **Revisão.** Execute [`skills/revisar-relatorio`](../revisar-relatorio/SKILL.md). Se `REPROVADO`, devolva os apontamentos ao analista e repita 6→8 (máx. 3 ciclos, ver `rules/fluxo.md`). Nova coleta pontual pedida pelo revisor conta como aprofundamento. *(Porta B)*
-9. **Entrega.** Execute [`skills/gerar-relatorio`](../gerar-relatorio/SKILL.md) no formato do briefing. Em HTML ou PDF, o chat recebe **somente o(s) arquivo(s) e o aviso legal**, sem repetir o conteúdo; os arquivos levam data, hora e ativos no nome. A entrega termina no aviso legal: sem "próximos passos", sem ofertas e sem perguntas ao usuário (`rules/escrita.md`).
+3. **Plano de coleta.** A partir do briefing, monte a lista de trabalho: `macro`, e os ativos por classe. Grave o plano no topo de `session/log.md`. Rode `python scripts/estado.py`.
+4. **Coleta determinística.** Rode `python scripts/coletar.py --tudo` (ou `--macro` e `--ativos A,B`). Em segundos e sem tokens, grava cotações, variações, demonstrações e fatos relevantes oficiais e os indicadores de mercado, e lista em "Pendências para o pesquisador" o que sobra.
+5. **Coleta de texto (pesquisadores).** Execute [`skills/coletar-dados`](../coletar-dados/SKILL.md) só para as pendências: **um subagente por ativo** (no máximo 3 em paralelo), cada um com o caminho de `session/dados/<ATIVO>.md`. Sem subagentes, faça em sequência. Confira pelo STATE.md (`dados: ok`).
+6. **Pesos.** Com quantidades no briefing, rode `python scripts/pesos.py` (grava `session/analise/_pesos.md`).
+7. **Classificação e análise.** **Um analista por ativo**, em paralelo (até 3), cada um lendo só `session/dados/<ATIVO>.md`, `session/dados/macro.md` e o briefing, e gravando `session/analise/<ATIVO>.md` (técnico) e `session/partes/<ATIVO>.md` (formato de [`templates/parte-ativo.md`](../../templates/parte-ativo.md)). Execute [`skills/classificar-ativo`](../classificar-ativo/SKILL.md) e [`skills/analisar-carteira`](../analisar-carteira/SKILL.md).
+8. **Aprofundamento.** Leia as "Perguntas em aberto" das análises. Faça **uma rodada**, com até 2 perguntas por ativo (1 em modo econômico), com coleta pontual gravada na seção "Coleta pontual (aprofundamento)" de `session/dados/<ATIVO>.md`. O STATE.md passa a marcar a parte como `desatualizada`; um subagente novo e curto a atualiza. O que continuar sem resposta vai para "O que esta análise não cobriu".
+9. **Carteira e cenário.** Um analista escreve `session/partes/_carteira.md` ([`templates/parte-carteira.md`](../../templates/parte-carteira.md)) a partir dos estados e fichas dos ativos, de `_pesos.md` e do macro.
+10. **Montagem e revisão.** Rode `python scripts/montar_relatorio.py` (gera `session/relatorio.md` e o rascunho em HTML) e execute [`skills/revisar-relatorio`](../revisar-relatorio/SKILL.md) com um revisor independente. Se `REPROVADO`, devolva os apontamentos ao analista **do ativo afetado**, remonte e revise de novo (máx. 3 ciclos, `rules/fluxo.md`). *(Porta B)*
+11. **Entrega.** Rode `python scripts/montar_relatorio.py --final`, que exige tudo pronto e a revisão aprovada, e entregue conforme [`skills/gerar-relatorio`](../gerar-relatorio/SKILL.md). Em HTML ou PDF, o chat recebe somente o(s) arquivo(s) e o aviso legal. A entrega termina no aviso legal: sem "próximos passos", sem ofertas e sem perguntas (`rules/escrita.md`).
+
+Depois de **cada** etapa, rode `python scripts/estado.py`.
+
+## Orçamento de uso
+
+- Subagentes recebem **caminhos**, não conteúdo, e respondem em até 5 linhas.
+- Prefira vários subagentes pequenos a poucos grandes: um ativo por subagente.
+- Se o limite de uso estourar, nada se perde: reabra a sessão, rode `python scripts/estado.py` e continue.
+- Retomar subagente caído relê a transcrição inteira. Dispare um novo, com a tarefa curta.
 
 ## Comunicação com o usuário durante a sessão
 
 - Ao iniciar cada fase, uma linha de status: "Coletando dados de 3 FIIs e 2 ações…".
 - Não despeje dados brutos no chat; eles ficam em `session/dados/`.
-- Linhas de status são curtas e não usam códigos internos nem nomes de etapas do framework ("Buscando a causa da queda de ITSA4…", não "Executando passo 7 / AC-01").
+- Linhas de status são curtas e não usam códigos internos nem nomes de etapas do framework.
 - Se uma fonte bloquear, siga o fallback de `knowledge/fontes.md` sem interromper o usuário.
 
 ## `session/log.md`

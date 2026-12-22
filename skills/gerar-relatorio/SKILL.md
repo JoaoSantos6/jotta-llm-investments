@@ -10,6 +10,10 @@ saidas: resposta no chat (formato chat) ou arquivo(s) session/relatorio-AAAA-MM-
 
 **Pré-condição:** `session/revisao.md` com `veredito: APROVADO`. Os renderizadores **não alteram conteúdo** — só formato. Nenhum fato novo entra nesta etapa.
 
+## Quem monta o quê
+
+A montagem é **determinística**: `python scripts/montar_relatorio.py` junta `session/partes/*.md` e gera `session/relatorio.md` e um rascunho (`session/relatorio-parcial.html`), mesmo com ativos faltando (marcados "Em preparação"). Com `--final`, ele exige todas as partes, `_carteira.md` e `session/revisao.md` com `veredito: APROVADO`, numera as fontes uma única vez e gera `session/relatorio-AAAA-MM-DD-HHMM-ATIVOS.html` e o `.pdf` com o mesmo nome-base. Os renderizadores abaixo descrevem o que ele faz; use o script em vez de montar à mão.
+
 ## O que o chat recebe: só o que foi pedido
 
 | Formato pedido | O chat traz |
@@ -54,6 +58,8 @@ Siga [`templates/relatorio-chat.md`](../../templates/relatorio-chat.md):
 Esta seção vale **só quando o formato pedido é chat**. Para HTML e PDF, o chat não recebe versão alguma do conteúdo (ver "O que o chat recebe").
 
 ## HTML
+
+Pelo script (`--final`). Se precisar montar à mão (sem Python), siga estes passos:
 
 1. Copie [`templates/relatorio.html`](../../templates/relatorio.html) para `session/relatorio-AAAA-MM-DD-HHMM-ATIVOS.html` (ver "Nome dos arquivos").
 2. Substitua cada marcador `{{...}}` conforme os comentários do template. Converta o markdown do relatório para HTML simples (`<h3>`, `<h4>`, `<p>`, `<ul>`, `<table>`); escape `<`, `>` e `&` no texto.
